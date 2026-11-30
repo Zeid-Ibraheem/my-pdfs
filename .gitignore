@@ -13,3 +13,5 @@ android/local.properties
 android/key.properties
 *.jks
 *.keystore
+dist/
+notes.md

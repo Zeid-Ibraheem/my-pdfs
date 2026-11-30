@@ -7,7 +7,7 @@ Téléphone (appli Flutter)                     Serveur (Python, Starlette)
 ┌───────────────────────────┐   Tailscale    ┌──────────────────────────────┐
 │ ui/      écrans           │  (tunnel       │ app.py    routes HTTP + jeton │
 │ data/    logique + SQLite │   chiffré)     │ store.py  fichiers + SQLite   │
-│ config.dart  version, clés│ ─────────────► │ discover.py livres libres     │
+│ config.dart  nom, clés    │ ─────────────► │ discover.py livres libres     │
 └───────────────────────────┘    HTTP + jeton└──────────────────────────────┘
 ```
 
@@ -34,7 +34,9 @@ Ne jamais renommer une clé : les valeurs enregistrées seraient perdues.
 Les changements de schéma passent par `MIGRATIONS` : ajouter une fonction à la fin de la liste, sans modifier les précédentes. Le numéro appliqué est gardé dans la table `meta` (`schema_version`).
 
 ### Versions
-Mettre à jour `AppInfo.version` (`lib/config.dart`), `VERSION` (`server/app.py`), la ligne `version:` de `pubspec.yaml` et `CHANGELOG.md`.
+Appli : la version n'est écrite que dans `pubspec.yaml`. Noter les changements sous `## [Unreleased]` dans `CHANGELOG.md`, puis `tools/release.sh minor` (ou `patch`) et `git push origin main vX.Y.Z` : GitHub construit l'APK signé et le publie, Obtainium le propose sur le téléphone. L'appli reçoit sa version à la construction (`--dart-define=APP_VERSION`, lue dans `lib/config.dart`).
+
+Serveur : `VERSION` dans `server/app.py`, et `API_VERSION` quand une route change (`AppInfo.minServerApi` côté appli).
 
 ## Vérifications automatiques
 - `server/tests/` : tests du serveur, dont une simulation de deux profils qui se synchronisent.

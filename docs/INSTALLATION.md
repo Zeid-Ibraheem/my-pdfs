@@ -12,15 +12,20 @@ cd my-pdfs/server
 
 Le script affiche à la fin l'**adresse** et le **jeton** à saisir dans l'appli. Détails : [server/README.md](server/README.md).
 
-## 2. L'appli (sur le PC, téléphone branché en USB)
+## 2. L'appli
 
-Prérequis : Flutter **3.47 ou plus** (`flutter upgrade`) et le SDK Android.
+Avec [Obtainium](https://github.com/ImranR98/Obtainium) : « Ajouter une appli », colle l'adresse du dépôt GitHub, puis « Installer ». Les mises à jour arrivent de la même façon, sans câble.
+
+Pour développer (sur le PC) : Flutter **3.47.5** (la version utilisée par GitHub, voir `.github/workflows/`) et le SDK Android.
 
 ```bash
 cd my-pdfs
-./setup.sh            # crée android/, ajoute les paquets, vérifie le code (relançable)
-flutter run --release # installe et lance sur le téléphone
+./setup.sh                 # paquets, signature, verrous anti-fuite, vérification du code (relançable)
+flutter run                # essai sur le téléphone (débogage USB ou sans fil)
+tools/release.sh minor     # nouvelle version, puis : git push origin main vX.Y.Z
 ```
+
+Une version installée par `flutter run` est signée avec la clé de test du PC : Android refusera de la mettre à jour avec la version publiée. Voir [signature-android.md](signature-android.md), « Passage du câble à Obtainium ».
 
 Puis dans l'appli : onglet **Réglages** > adresse + jeton > « Tester et enregistrer ». Tailscale doit être actif sur le téléphone, dans le même profil que l'appli.
 

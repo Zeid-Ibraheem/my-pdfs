@@ -4,7 +4,12 @@ class AppInfo {
   AppInfo._();
 
   static const name = 'My PDFs';
-  static const version = '0.8.0';
+
+  /// Version de l'appli. Elle n'est écrite qu'à un endroit, pubspec.yaml :
+  /// GitHub la transmet à la construction (--dart-define=APP_VERSION).
+  /// Une version construite à la main sur le PC affiche « dev ».
+  static const version =
+      String.fromEnvironment('APP_VERSION', defaultValue: 'dev');
 
   /// Version d'API minimale attendue du serveur (server/app.py, API_VERSION).
   /// À augmenter quand l'appli utilise une nouvelle route du serveur.

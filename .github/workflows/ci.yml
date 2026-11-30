@@ -1,11 +1,18 @@
-# Vérifications automatiques à chaque push : GitHub lance les tests du
-# serveur et l'analyse du code de l'appli. Résultat visible dans l'onglet
-# « Actions » du dépôt (coche verte ou croix rouge à côté de chaque commit).
+# Vérifie chaque changement poussé : tests du serveur, analyse et tests de
+# l'appli. Aucun secret ici, rien n'est signé ni publié.
+# Résultat dans l'onglet « Actions » du dépôt.
 name: Vérifications
 
 on:
   push:
+    branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.5   # la même que dans release.yml
 
 jobs:
   serveur:
@@ -13,11 +20,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
       - name: Outils système (couvertures)
-        run: sudo apt-get install -y poppler-utils
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Dépendances
         run: pip install -r server/requirements.txt
       - name: Tests
@@ -25,15 +34,21 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   appli:
-    name: Analyse de l'appli
+    name: Analyse et tests de l'appli
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
-      - name: Dépendances
-        run: flutter pub get
+      # pdfrx compile PDFium pour le PC pendant les tests : il lui faut clang.
+      - name: Compilateur pour les tests
+        run: sudo apt-get update && sudo apt-get install -y clang lld llvm
+      - run: flutter pub get
       - name: Analyse (seules les erreurs bloquent)
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test

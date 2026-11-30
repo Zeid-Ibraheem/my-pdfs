@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-echo "== Version de Flutter (il faut 3.47 ou plus pour pdfrx 2.9) =="
+echo "== Version de Flutter (3.47.5, la même que sur GitHub : .github/workflows/) =="
 flutter --version
 
 echo "== Création du dossier android/ (les fichiers existants ne sont pas écrasés) =="
@@ -44,6 +44,12 @@ if ! grep -q 'usesCleartextTraffic' "$MANIFEST"; then
   sed -i 's|<application|<application\n        android:usesCleartextTraffic="true"|' "$MANIFEST"
 fi
 
+echo "== Signature de l'APK (clé de publication sur GitHub, clé de test sur le PC) =="
+python3 tools/signature_android.py .
+
+echo "== Verrous anti-fuite (avant chaque commit et chaque push) =="
+bash scripts/install-hooks.sh || echo ">> Termine les points ci-dessus avant ton prochain commit."
+
 echo "== Vérification du code =="
 flutter analyze || echo ">> Problèmes trouvés : envoie la sortie ci-dessus à Claude."
 if command -v clang >/dev/null; then
@@ -53,4 +59,5 @@ else
 fi
 
 echo
-echo "Prêt. Branche le Pixel en USB puis lance : flutter run --release"
+echo "Prêt. Essai sur le téléphone : flutter run"
+echo "Nouvelle version publiée (Obtainium) : tools/release.sh minor, puis git push origin main vX.Y.Z"

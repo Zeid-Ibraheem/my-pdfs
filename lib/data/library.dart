@@ -12,6 +12,7 @@ import 'book.dart';
 import 'covers.dart';
 import 'database.dart';
 import 'server_api.dart';
+import 'shared_inbox.dart';
 import '../config.dart';
 
 typedef ImportProgress = void Function(int index, int total, String name);
@@ -61,13 +62,16 @@ class _Outcome {
 /// « <empreinte SHA-256>.pdf ». Le fichier d'origine n'est jamais modifié.
 /// Les écrans écoutent cet objet : il les prévient à chaque changement.
 class Library extends ChangeNotifier {
-  Library._(this._db, this.booksDir, this.covers);
+  Library._(this._db, this.booksDir, this.covers, this.inbox);
 
   AppDatabase _db;
   final String booksDir;
 
   /// Couvertures en images (voir covers.dart).
   final CoverCache covers;
+
+  /// PDF reçus des autres applis, en attente d'import (voir shared_inbox.dart).
+  final SharedInbox inbox;
   ServerApi? _api;
   String? _serverUrl;
   String? _serverToken;
@@ -90,8 +94,9 @@ class Library extends ChangeNotifier {
     final dir = Directory(p.join(docs.path, 'livres'));
     await dir.create(recursive: true);
     await _cleanPartialFiles(dir);
+    final support = await getApplicationSupportDirectory();
     final library = Library._(await AppDatabase.open(), dir.path,
-        CoverCache(p.join(docs.path, 'couvertures')));
+        CoverCache(p.join(docs.path, 'couvertures')), SharedInbox(support.path));
     await library._loadServerConfig();
     await library._reconcileFiles();
     return library;
@@ -639,6 +644,7 @@ class Library extends ChangeNotifier {
         }
       }
     }
+    await inbox.clear();
     // Copies temporaires : imports (file_picker), sauvegardes, restaurations.
     try {
       await FilePicker.clearTemporaryFiles();
@@ -658,12 +664,58 @@ class Library extends ChangeNotifier {
     List<PlatformFile> files, {
     ImportProgress? onProgress,
   }) async {
+    final report = await _importAll(
+      [for (final file in files) (name: file.name, read: file.readAsByteStream)],
+      onProgress,
+    );
+    // file_picker garde une copie temporaire de chaque fichier choisi.
+    try {
+      await FilePicker.clearTemporaryFiles();
+    } catch (_) {
+      // Pas grave : Android vide aussi ce cache tout seul.
+    }
+    await _autoUpload(report, onProgress);
+    notifyListeners();
+    return report;
+  }
+
+  /// Y a-t-il des PDF reçus d'autres applis (« Partager », « Ouvrir avec ») ?
+  Future<bool> hasSharedFiles() async => (await inbox.pending()).isNotEmpty;
+
+  /// Importe les PDF reçus d'autres applis, puis vide la boîte d'arrivée.
+  /// Un fichier arrivé pendant l'import est pris dans le même passage.
+  Future<ImportReport> importShared({ImportProgress? onProgress}) async {
+    final report = ImportReport();
+    for (var round = 0; round < 5; round++) {
+      final files = await inbox.pending();
+      if (files.isEmpty) break;
+      final part = await _importAll(
+        [for (final file in files) (name: p.basename(file.path), read: file.openRead)],
+        onProgress,
+      );
+      report.addedIds.addAll(part.addedIds);
+      report.duplicateIds.addAll(part.duplicateIds);
+      report.failed.addAll(part.failed);
+      // Importé ou refusé (pas un PDF) : dans les deux cas on ne le garde pas.
+      for (final file in files) {
+        await inbox.remove(file);
+      }
+    }
+    await _autoUpload(report, onProgress);
+    notifyListeners();
+    return report;
+  }
+
+  Future<ImportReport> _importAll(
+    List<({String name, Stream<List<int>> Function() read})> files,
+    ImportProgress? onProgress,
+  ) async {
     final report = ImportReport();
     for (var i = 0; i < files.length; i++) {
       final file = files[i];
       onProgress?.call(i, files.length, file.name);
       try {
-        final outcome = await _importStream(file.name, file.readAsByteStream());
+        final outcome = await _importStream(file.name, file.read());
         switch (outcome.status) {
           case _Status.added:
             report.addedIds.add(outcome.id!);
@@ -676,30 +728,26 @@ class Library extends ChangeNotifier {
         report.failed.add(file.name);
       }
     }
-    // file_picker garde une copie temporaire de chaque fichier choisi.
-    try {
-      await FilePicker.clearTemporaryFiles();
-    } catch (_) {
-      // Pas grave : Android vide aussi ce cache tout seul.
-    }
+    return report;
+  }
 
-    // Envoi automatique des nouveaux livres sur le serveur.
-    if (hasServer && report.addedIds.isNotEmpty && await autoUploadEnabled()) {
-      for (var i = 0; i < report.addedIds.length; i++) {
-        final book = await _db.book(report.addedIds[i]);
-        if (book == null) continue;
-        onProgress?.call(i, report.addedIds.length, 'Envoi : ${book.title}');
-        try {
-          await uploadBook(book);
-          report.uploaded++;
-        } on ServerException {
-          // Serveur injoignable : le livre reste sur le téléphone, on pourra
-          // l'envoyer plus tard depuis les Réglages.
-        }
+  /// Envoi automatique des nouveaux livres sur le serveur (si activé).
+  Future<void> _autoUpload(ImportReport report, ImportProgress? onProgress) async {
+    if (!hasServer || report.addedIds.isEmpty || !await autoUploadEnabled()) {
+      return;
+    }
+    for (var i = 0; i < report.addedIds.length; i++) {
+      final book = await _db.book(report.addedIds[i]);
+      if (book == null) continue;
+      onProgress?.call(i, report.addedIds.length, 'Envoi : ${book.title}');
+      try {
+        await uploadBook(book);
+        report.uploaded++;
+      } on ServerException {
+        // Serveur injoignable : le livre reste sur le téléphone, on pourra
+        // l'envoyer plus tard depuis les Réglages.
       }
     }
-    notifyListeners();
-    return report;
   }
 
   /// Copie le fichier dans la bibliothèque en calculant son empreinte

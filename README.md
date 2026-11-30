@@ -57,11 +57,14 @@ Limite connue : pas de reconnaissance de texte (OCR), donc le texte des pages sc
 
 ## Installer
 
-Il faut une machine allumée en permanence pour le serveur, avec Tailscale, et Flutter sur le PC pour l'appli. En résumé :
+**L'appli** : avec [Obtainium](https://github.com/ImranR98/Obtainium), ajoute l'adresse de ce dépôt. Il récupère l'APK signé des [Releases](../../releases) et te propose chaque mise à jour, sans câble.
+
+**Le serveur** (facultatif, pour le stockage en ligne et la synchro) : une machine allumée en permanence, avec Tailscale.
 
 ```bash
-cd my-pdfs/server && ./install.sh   # sur le serveur : affiche l'adresse et le jeton
-cd my-pdfs && ./setup.sh && flutter run --release   # sur le PC, téléphone branché
+cd my-pdfs/server && ./install.sh   # affiche l'adresse et le jeton à saisir dans l'appli
 ```
 
-Pas à pas et dépannage : [docs/INSTALLATION.md](docs/INSTALLATION.md). Fonctionnement interne : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Historique des versions : [CHANGELOG.md](CHANGELOG.md) (version actuelle : 0.7).
+Pas à pas et dépannage : [docs/INSTALLATION.md](docs/INSTALLATION.md). Fonctionnement interne : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Sécurité : [docs/SECURITY.md](docs/SECURITY.md). Historique des versions : [CHANGELOG.md](CHANGELOG.md).
+
+Licence MIT.

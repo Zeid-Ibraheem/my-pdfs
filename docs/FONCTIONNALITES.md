@@ -2,7 +2,7 @@
 
 [← Retour au README](../README.md)
 
-## Version 0.7
+## Ce que fait l'appli
 
 **Lecture**
 - Défilement vertical continu, curseur à droite pour aller vite, reprise à la dernière page lue.
@@ -21,6 +21,7 @@
 - Tri visible au-dessus de la liste : lus récemment, titre, date d'ajout, progression, nombre de pages, taille, avec ordre inverse.
 - Recherche par titre (sans tenir compte des accents).
 - Import avec le bouton « Importer ». Les livres importés restent sur le téléphone ; le bouton nuage de chaque livre les envoie sur le serveur.
+- Depuis n'importe quelle autre appli (Claude, navigateur, messagerie, Fichiers…) : « Partager » ou « Ouvrir avec » → My PDFs. Le PDF est ajouté à la bibliothèque sous son vrai nom ; s'il est seul, il s'ouvre directement.
 
 **Carnet de lectures (onglet Lectures)**
 - Livres lus, en cours ou à lire, avec note sur 5, avis et date de fin ; statistiques (lus cette année, note moyenne).
@@ -47,9 +48,10 @@ lib/
     book.dart                  modèle Livre, tri
     category.dart              catégories, filtres
     annotation.dart            surlignages, notes, export Markdown
-    database.dart              base SQLite (version 3)
+    database.dart              base SQLite (version 7)
     library.dart               fichiers, import, serveur, cache, sauvegarde
     server_api.dart            client HTTP du serveur
+    shared_inbox.dart          PDF reçus des autres applis (« Partager »)
   ui/
     home_screen.dart           onglets du bas
     library_screen.dart        bibliothèque
@@ -59,6 +61,7 @@ lib/
     settings_screen.dart       réglages
     book_tile.dart, annotation_widgets.dart, common.dart
   util/text.dart               titres, accents, tailles, dates
+android/.../ReceiveActivity.kt reçoit les PDF partagés, les copie, ouvre l'appli
 server/                        serveur Python (Starlette), tests, install.sh
 test/                          tests de l'appli
 ```

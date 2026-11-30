@@ -30,6 +30,7 @@ class _LibraryScreenState extends State<LibraryScreen>
   Map<String, int> _annotationCounts = const {};
   bool _loading = true;
   bool _syncing = false;
+  bool _receiving = false;
   BookSort _sort = BookSort.recent;
   bool _reversed = false;
   LibraryFilter _filter = LibraryFilter.all;
@@ -63,6 +64,7 @@ class _LibraryScreenState extends State<LibraryScreen>
     // Retour dans l'appli (par exemple après avoir lu sur l'autre profil) :
     // on récupère les pages, notes et catégories modifiées ailleurs.
     if (state == AppLifecycleState.resumed) {
+      _receiveShared();
       _lib.syncQuietly(skipIfRecent: const Duration(seconds: 10));
     }
   }
@@ -112,7 +114,40 @@ class _LibraryScreenState extends State<LibraryScreen>
     _reversed = await _lib.db.getSetting(SettingKeys.sortReversed) == '1';
     _filter = LibraryFilter.fromKey(await _lib.db.getSetting(SettingKeys.filter));
     await _reload();
+    await _receiveShared();
     if (_lib.hasServer) await _sync(silent: true);
+  }
+
+  /// Importe les PDF envoyés depuis une autre appli (« Partager » ou
+  /// « Ouvrir avec »). Un seul fichier reçu : il s'ouvre directement.
+  Future<void> _receiveShared() async {
+    if (_receiving || !mounted) return;
+    _receiving = true;
+    try {
+      if (!await _lib.hasSharedFiles() || !mounted) return;
+      // On revient à la bibliothèque (un livre était peut-être ouvert).
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      final report = await runWithProgress<ImportReport>(
+        context,
+        'Fichiers reçus',
+        (progress, detail) => _lib.importShared(
+          onProgress: (index, total, name) {
+            progress.value = total == 0 ? null : index / total;
+            detail.value = '${index + 1} / $total · $name';
+          },
+        ),
+      );
+      await _reload();
+      if (!mounted) return;
+      _offerUpload(report.summary, report.addedIds);
+      final ids = [...report.addedIds, ...report.duplicateIds];
+      if (ids.length == 1 && report.failed.isEmpty) {
+        final book = await _lib.db.book(ids.first);
+        if (book != null && mounted) await openBook(context, _lib, book);
+      }
+    } finally {
+      _receiving = false;
+    }
   }
 
   Future<void> _reload() async {
