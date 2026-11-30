@@ -3,6 +3,8 @@
 Nouvelle version : `tools/release.sh minor` (nouveautés) ou `patch` (corrections), puis `git push origin main vX.Y.Z`. GitHub publie l'APK signé ; Obtainium le propose sur le téléphone.
 
 ## [Unreleased]
+
+## [0.9.0] - 2026-11-30
 - My PDFs apparaît dans les menus « Partager » et « Ouvrir avec » d'Android pour les PDF : depuis Claude, le navigateur, une messagerie ou Fichiers, le livre est ajouté à la bibliothèque sous son vrai nom (plusieurs à la fois possible). Un seul fichier reçu : il s'ouvre directement.
 - Le fichier reçu est d'abord copié dans une boîte d'arrivée privée, puis vérifié (vrai PDF, doublons) comme un import normal. « Tout effacer » la vide aussi.
 - Mises à jour sans câble : chaque version est publiée sur GitHub (APK signé avec la clé de publication) et récupérée par Obtainium. Une seule réinstallation est nécessaire pour passer de l'ancienne installation par câble à celle-ci.
